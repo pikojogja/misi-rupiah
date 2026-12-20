@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misi Rupiah: Belajar Uang, Belanja &amp; Siap Grab</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f4f7f5;
+      color: #1c2822;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .banknote {
+      position: relative;
+      border-radius: 14px;
+      border: 2px solid rgba(0, 0, 0, 0.12);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .banknote::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 85% 20%, rgba(255,255,255,0.28), transparent 55%);
+      pointer-events: none;
+    }
+    .banknote-btn:active {
+      transform: scale(0.96);
+    }
+    .tab-btn.active {
+      background-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(5, 150, 105, 0.25);
+    }
+    .pop {
+      animation: popIn 0.25s ease-out;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.94); opacity: 0.6; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .toast {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 50;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    @media (min-width: 768px) {
+      .toast { bottom: 28px; }
+    }
+    #printReport { display: none; }
+    @media print {
+      body { background: #ffffff !important; color: #111827 !important; }
+      header, main, #toast { display: none !important; }
+      #printReport {
+        display: block !important;
+        padding: 18px;
+        font-family: 'Inter', system-ui, sans-serif;
+      }
+      #printReport table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+      #printReport th, #printReport td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+      #printReport th { background: #f1f5f9; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-emerald-100">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-extrabold text-sm shrink-0">Rp</div>
+        <div class="truncate">
+          <h1 class="text-base font-extrabold text-slate-900 leading-tight truncate">Misi Rupiah</h1>
+          <p class="text-[11px] font-medium text-emerald-700 leading-tight truncate">Belanja &amp; Siap Grab</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 flex items-center gap-1.5" title="Total bintang latihan">
+          <span class="text-sm leading-none">&#11088;</span>
+          <span id="starCount" class="text-sm font-extrabold text-amber-800">0</span>
+        </div>
+        <button id="soundToggle" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-base transition" aria-label="Suara">
+          &#128266;
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-3xl mx-auto px-3 pb-2.5 flex gap-1.5 overflow-x-auto" aria-label="Menu utama">
+      <button type="button" data-tab="screening" class="tab-btn active flex-1 min-w-[78px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 transition whitespace-nowrap">
+        Screening
+      </button>
+      <button type="button" data-tab="rupiah" class="tab-btn flex-1 min-w-[82px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 transition whitespace-nowrap">
+        Kenal Uang
+      </button>
+      <button type="button" data-tab="warung" class="tab-btn flex-1 min-w-[72px] px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 transition whitespace-nowrap">
+        Warung
+      </button>
+      <button type="button" data-tab="grab" class="tab-btn flex-1 min-w-[62px] px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 transition whitespace-nowrap">
+        Grab
+      </button>
+      <button type="button" data-tab="log" class="tab-btn flex-1 min-w-[58px] px-2.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 transition whitespace-nowrap">
+        Log
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 pb-16 space-y-5">
+
+    <!-- 3-Step Reminder Strip (ADHD-friendly visual cue) -->
+    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs font-semibold text-emerald-900">
+      <span>1. Lihat harga</span>
+      <span class="text-emerald-400">&rarr;</span>
+      <span>2. Hitung uang</span>
+      <span class="text-emerald-400">&rarr;</span>
+      <span>3. Cek kembalian</span>
+    </div>
+
+    <!-- TAB 1: SCREENING -->
+    <section id="tab-screening" class="space-y-4">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold mb-2">Durasi 10&ndash;15 menit</span>
+            <h2 class="text-xl font-extrabold text-slate-900">Cek Level Awal</h2>
+            <p class="text-sm text-slate-600 mt-1">Pilih kode untuk tiap misi pakai uang asli/mainan supaya tahu anak mulai dari level mana.</p>
+          </div>
+          <button id="resetScreeningBtn" type="button" class="text-xs font-bold text-slate-500 hover:text-rose-600 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 shrink-0">
+            Ulangi
+          </button>
+        </div>
+
+        <div class="mt-3 flex flex-wrap gap-2 text-[11px] font-semibold">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200"><strong>M</strong> = Mandiri &amp; benar</span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200"><strong>B</strong> = Perlu dibantu</span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200"><strong>X</strong> = Belum bisa</span>
+        </div>
+
+        <div id="screeningList" class="mt-4 space-y-3"></div>
+      </div>
+
+      <!-- Screening Result Card -->
+      <div id="screeningResult" class="bg-white rounded-3xl p-5 shadow-sm border-2 border-emerald-200 pop">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wide text-emerald-700">Rekomendasi Penempatan</p>
+            <h3 id="resultLevelTitle" class="text-lg font-extrabold text-slate-900 mt-0.5">Isi 8 misi di atas dulu</h3>
+            <p id="resultLevelDesc" class="text-sm text-slate-600 mt-1">Hasil level akan langsung muncul begitu kamu menilai semua bagian (A&ndash;D).</p>
+          </div>
+          <div class="flex flex-col gap-2 shrink-0">
+            <button id="goToLevelBtn" type="button" class="hidden px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition">
+              Mulai Latihan &rarr;
+            </button>
+            <div id="screeningExportGroup" class="hidden flex flex-wrap gap-1.5">
+              <button id="saveScreeningLogBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-200 transition">
+                Simpan ke Log
+              </button>
+              <button id="scrExportCsvBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">
+                Unduh CSV
+              </button>
+              <button id="scrExportPdfBtn" type="button" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">
+                Cetak / PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KENAL RUPIAH -->
+    <section id="tab-rupiah" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 flex gap-2">
+        <button id="modeKartuBtn" type="button" class="flex-1 py-2.5 rounded-2xl text-sm font-bold bg-emerald-600 text-white transition">
+          Kartu Uang (TE 2022)
+        </button>
+        <button id="modeKuisUangBtn" type="button" class="flex-1 py-2.5 rounded-2xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          Tebak Cepat
+        </button>
+      </div>
+
+      <!-- Kartu Uang View -->
+      <div id="kartuUangView" class="space-y-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 text-xs sm:text-sm text-amber-900">
+          <strong>Tips anti-tertukar:</strong> <strong>Rp1.000</strong> dan <strong>Rp20.000</strong> sama-sama hijau. Cek jumlah nolnya (<strong>3 nol</strong> vs <strong>4 nol</strong>) dan panjang kertasnya!
+        </div>
+        <div id="banknoteGallery" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+      </div>
+
+      <!-- Tebak Cepat View -->
+      <div id="kuisUangView" class="hidden bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4 pop">
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Misi Tebak Rupiah</span>
+          <span id="rupiahQuizScore" class="text-xs font-bold text-slate-500">Benar: 0</span>
+        </div>
+        <p id="rupiahQuizPrompt" class="text-base sm:text-lg font-extrabold text-slate-900">Mana yang nilainya...</p>
+        <div id="rupiahQuizDisplay" class="flex justify-center py-2"></div>
+        <div id="rupiahQuizOptions" class="grid grid-cols-2 gap-3"></div>
+        <div id="rupiahQuizFeedback" class="hidden rounded-2xl p-3.5 text-sm font-semibold"></div>
+        <button id="rupiahQuizNextBtn" type="button" class="hidden w-full py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+          Soal Berikutnya &rarr;
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 3: WARUNG -->
+    <section id="tab-warung" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">Simulasi Kasir Warung</span>
+          <span id="warungProgress" class="text-xs font-bold text-slate-500">Selesai: 0</span>
+        </div>
+
+        <!-- Order Card -->
+        <div id="warungOrderBox" class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-3">
+          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Belanjaan Pembeli</p>
+          <div id="warungItems" class="space-y-1.5"></div>
+          <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-base font-extrabold text-slate-900">
+            <span>Total Harga</span>
+            <span id="warungTotal">Rp0</span>
+          </div>
+          <div class="flex items-center justify-between text-sm font-bold text-emerald-700 bg-emerald-50 rounded-xl px-3 py-2 border border-emerald-200">
+            <span>Pembeli Bayar</span>
+            <span id="warungPaid">Rp0</span>
+          </div>
+        </div>
+
+        <!-- Selected Change Tray -->
+        <div class="rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-900 uppercase">Kembalian yang Kamu Pilih</span>
+            <button id="warungClearBtn" type="button" class="text-xs font-bold text-rose-600 hover:underline">Kosongkan</button>
+          </div>
+          <div id="warungPickedTotal" class="text-2xl font-extrabold text-slate-900">Rp0</div>
+          <div id="warungPickedChips" class="flex flex-wrap gap-1.5 min-h-[26px]"></div>
+        </div>
+
+        <!-- Banknote Picker -->
+        <div>
+          <p class="text-xs font-bold text-slate-500 mb-2">Ketuk uang untuk menyusun kembalian:</p>
+          <div id="warungMoneyPad" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+        </div>
+
+        <div id="warungFeedback" class="hidden rounded-2xl p-3.5 text-sm font-semibold"></div>
+
+        <div class="flex gap-2">
+          <button id="warungCheckBtn" type="button" class="flex-1 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-sm transition">
+            Cek Kembalian
+          </button>
+          <button id="warungNextBtn" type="button" class="hidden flex-1 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition">
+            Pembeli Berikutnya &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GRAB -->
+    <section id="tab-grab" class="hidden space-y-4">
+      <!-- Switcher -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 flex gap-2">
+        <button id="grabOrderModeBtn" type="button" class="flex-1 py-2.5 rounded-2xl text-sm font-bold bg-emerald-600 text-white transition">
+          Orderan Masuk
+        </button>
+        <button id="grabProfitModeBtn" type="button" class="flex-1 py-2.5 rounded-2xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+          Hitung Untung Harian
+        </button>
+      </div>
+
+      <!-- Grab Order Simulation -->
+      <div id="grabOrderView" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Simulasi Driver Grab</span>
+          <span id="grabScore" class="text-xs font-bold text-slate-500">Order selesai: 0</span>
+        </div>
+
+        <!-- Phone-like Order Ticket -->
+        <div class="rounded-2xl border-2 border-slate-200 overflow-hidden">
+          <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between text-xs font-bold">
+            <span id="grabServiceName">GrabBike</span>
+            <span>Tujuan Sampai &#9989;</span>
+          </div>
+          <div class="p-4 space-y-3 bg-white">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <p class="text-xs text-slate-500 font-semibold">Tarif Perjalanan</p>
+                <p id="grabFare" class="text-2xl font-extrabold text-slate-900">Rp0</p>
+              </div>
+              <div id="grabMethodBadge" class="px-3.5 py-2 rounded-xl font-extrabold text-sm flex items-center gap-1.5 border"></div>
+            </div>
+            <p id="grabCustomerNote" class="text-sm text-slate-700 bg-slate-50 rounded-xl p-3 border border-slate-100"></p>
+          </div>
+        </div>
+
+        <!-- Step 1: Choose Tunai vs Non-Tunai action -->
+        <div id="grabStep1" class="space-y-2.5">
+          <p class="text-xs font-bold text-slate-600 uppercase tracking-wide">Apa yang harus kamu lakukan?</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button id="grabBtnAskCash" type="button" class="py-3.5 px-4 rounded-2xl border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-sm transition">
+              &#128181; Terima Uang Tunai
+            </button>
+            <button id="grabBtnNoCash" type="button" class="py-3.5 px-4 rounded-2xl border-2 border-purple-200 bg-purple-50 hover:bg-purple-100 text-purple-900 font-bold text-sm transition">
+              &#128241; Jangan Minta Tunai (Lunas)
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Cash Change (only shown on correct cash order) -->
+        <div id="grabStep2" class="hidden space-y-3 pt-2 border-t border-slate-100">
+          <div class="rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 p-4 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-900 uppercase">Susun Kembalian Penumpang</span>
+              <button id="grabClearBtn" type="button" class="text-xs font-bold text-rose-600 hover:underline">Kosongkan</button>
+            </div>
+            <div id="grabPickedTotal" class="text-2xl font-extrabold text-slate-900">Rp0</div>
+            <div id="grabPickedChips" class="flex flex-wrap gap-1.5 min-h-[24px]"></div>
+          </div>
+          <div id="grabMoneyPad" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+          <button id="grabCheckChangeBtn" type="button" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm transition">
+            Serahkan Kembalian
+          </button>
+        </div>
+
+        <div id="grabFeedback" class="hidden rounded-2xl p-3.5 text-sm font-semibold"></div>
+        <button id="grabNextBtn" type="button" class="hidden w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm transition">
+          Order Berikutnya &rarr;
+        </button>
+      </div>
+
+      <!-- Grab Daily Profit Calculator -->
+      <div id="grabProfitView" class="hidden bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4 pop">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Hitung Sisa Bersih Harian</h3>
+          <p class="text-sm text-slate-600">Rumus: <strong>Total Pemasukan &minus; Biaya (Bensin/Parkir) = Sisa Bersih</strong></p>
+        </div>
+
+        <div class="space-y-3">
+          <label class="block">
+            <span class="text-xs font-bold text-slate-600">Total Pemasukan Hari Ini (Rp)</span>
+            <input id="profitIncome" type="number" inputmode="numeric" value="100000" min="0" step="1000" class="mt-1 w-full px-4 py-3 rounded-2xl border border-slate-200 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="text-xs font-bold text-slate-600">Bensin (Rp)</span>
+              <input id="profitFuel" type="number" inputmode="numeric" value="25000" min="0" step="1000" class="mt-1 w-full px-4 py-3 rounded-2xl border border-slate-200 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </label>
+            <label class="block">
+              <span class="text-xs font-bold text-slate-600">Parkir / Makan (Rp)</span>
+              <input id="profitOther" type="number" inputmode="numeric" value="0" min="0" step="1000" class="mt-1 w-full px-4 py-3 rounded-2xl border border-slate-200 text-base font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </label>
+          </div>
+        </div>
+
+        <div id="profitResultBox" class="rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4 flex items-center justify-between">
+          <span class="text-sm font-bold text-emerald-900">Sisa Uang Bersih</span>
+          <span id="profitNetValue" class="text-2xl font-extrabold text-emerald-700">Rp75.000</span>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-preset="80000,20000,0" class="preset-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Contoh: Rp80rb &minus; Rp20rb</button>
+          <button type="button" data-preset="150000,30000,15000" class="preset-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Contoh: Rp150rb &minus; Rp45rb</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: LOG & MONITORING ORANG TUA -->
+    <section id="tab-log" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="inline-block px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold mb-1.5">Pantauan Orang Tua</span>
+            <h2 class="text-xl font-extrabold text-slate-900">Riwayat &amp; Hasil Tes</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Semua hasil tes anak otomatis tercatat di perangkat ini.</p>
+          </div>
+          <label class="block sm:w-48 shrink-0">
+            <span class="text-[11px] font-bold text-slate-500 uppercase">Nama Anak</span>
+            <input id="childNameInput" type="text" maxlength="40" placeholder="Misal: Budi" class="mt-1 w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </label>
+        </div>
+
+        <!-- Summary KPI Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3">
+            <p class="text-[11px] font-bold text-slate-500">Total Catatan</p>
+            <p id="logStatTotal" class="text-xl font-extrabold text-slate-900 mt-0.5">0</p>
+          </div>
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3">
+            <p class="text-[11px] font-bold text-emerald-700">Benar / Tuntas</p>
+            <p id="logStatPass" class="text-xl font-extrabold text-emerald-800 mt-0.5">0</p>
+          </div>
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3">
+            <p class="text-[11px] font-bold text-amber-700">Perlu Ulang</p>
+            <p id="logStatRetry" class="text-xl font-extrabold text-amber-800 mt-0.5">0</p>
+          </div>
+          <div class="rounded-2xl bg-sky-50 border border-sky-200 p-3">
+            <p class="text-[11px] font-bold text-sky-700">Level Terakhir</p>
+            <p id="logStatLevel" class="text-sm font-extrabold text-sky-900 mt-1 leading-tight truncate">-</p>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-2">
+          <button id="copyReportBtn" type="button" class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">
+            Salin Laporan WA
+          </button>
+          <button id="exportCsvBtn" type="button" class="flex-1 min-w-[105px] py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition">
+            Unduh CSV
+          </button>
+          <button id="exportPdfBtn" type="button" class="flex-1 min-w-[105px] py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold transition">
+            Cetak / PDF
+          </button>
+          <button id="clearLogAskBtn" type="button" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold transition">
+            Hapus Log
+          </button>
+        </div>
+
+        <!-- In-page clear confirmation (no browser confirm()) -->
+        <div id="clearLogConfirmBox" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-3 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold text-rose-900">Hapus semua riwayat tes di perangkat ini?</span>
+          <div class="flex gap-2">
+            <button id="clearLogCancelBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700">Batal</button>
+            <button id="clearLogConfirmBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">Ya, Hapus</button>
+          </div>
+        </div>
+
+        <!-- Category Filters -->
+        <div id="logFilterBar" class="flex gap-1.5 overflow-x-auto pb-1">
+          <button type="button" data-filter="Semua" class="log-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white whitespace-nowrap">Semua</button>
+          <button type="button" data-filter="Screening" class="log-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">Screening</button>
+          <button type="button" data-filter="Kenal Uang" class="log-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">Kenal Uang</button>
+          <button type="button" data-filter="Warung" class="log-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">Warung</button>
+          <button type="button" data-filter="Grab" class="log-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">Grab</button>
+        </div>
+
+        <!-- Log Entries -->
+        <div id="logListContainer" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-0.5"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="toast px-4 py-2.5 rounded-full bg-slate-900 text-white text-sm font-bold shadow-lg"></div>
+
+  <!-- Printable PDF Report Container -->
+  <div id="printReport"></div>
+
+  <script>
+    // -------- GROUNDED DATA (TE 2022 Bank Indonesia & Grab Help) --------
+    const BANKNOTES = [
+      { value: 1000, label: 'Rp1.000', colorName: 'Hijau', bg: 'linear-gradient(135deg, #d7edd9 0%, #8cc795 100%)', text: '#163d1e', size: '121 × 65 mm', widthPct: 84, hero: 'Tjut Meutia', zeros: '3 nol', imgUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/TE-2022-1000-depan.jpg?width=640' },
+      { value: 2000, label: 'Rp2.000', colorName: 'Abu-abu', bg: 'linear-gradient(135deg, #ebedf0 0%, #a9b2bd 100%)', text: '#1f2937', size: 'Standar', widthPct: 87, hero: 'Mohammad Hoesni Thamrin', zeros: '3 nol', imgUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/TE-2022-2000-depan.jpg?width=640' },
+      { value: 5000, label: 'Rp5.000', colorName: 'Coklat', bg: 'linear-gradient(135deg, #f3e0c8 0%, #c89563 100%)', text: '#42240c', size: 'Standar', widthPct: 90, hero: 'Dr. K.H. Idham Chalid', zeros: '3 nol', imgUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/TE-2022-5000-depan.jpg?width=640' },
+      { value: 10000, label: 'Rp10.000', colorName: 'Ungu', bg: 'linear-gradient(135deg, #ebe0f7 0%, #a682cf 100%)', text: '#2e164a', size: '136 × 65 mm', widthPct: 92, hero: 'Frans Kaisiepo', zeros: '4 nol', imgUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/TE-2022-10000-depan.jpg?width=640' },
+      { value: 20000, label: 'Rp20.000', colorName: 'Hijau', bg: 'linear-gradient(135deg, #ccefd6 0%, #59ad77 100%)', text: '#103b22', size: '141 × 65 mm', widthPct: 95, hero: 'Dr. G.S.S.J. Ratulangi', zeros: '4 nol', imgUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/TE-2022-20000-depan.jpg?width=640' },
+      { value: 50000, label: 'Rp50.000', colorName: 'Biru', bg: 'linear-gradient(135deg, #cfe8fb 0%, #5aa3de 100%)', text: '#0e3252', size: '146 × 65 mm', widthPct: 97, hero: 'Ir. H. Djuanda Kartawidjaja', zeros: '4 nol', imgUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/TE-2022-50000-depan.jpg?width=640' },
+      { value: 100000, label: 'Rp100.000', colorName: 'Merah', bg: 'linear-gradient(135deg, #fdd5d5 0%, #df6b6b 100%)', text: '#521111', size: '151 × 65 mm', widthPct: 100, hero: 'Ir. Soekarno & Drs. Mohammad Hatta', zeros: '5 nol', imgUrl: 'https://commons.wikimedia.org/wiki/Special:FilePath/TE-2022-100000-depan.jpg?width=640' }
+    ];
+
+    const PAD_DENOMS = [1000, 2000, 5000, 10000, 20000, 50000];
+
+    const SCREENING_MISSIONS = [
+      { id: 'A1', group: 'A', groupTitle: 'Bagian A — Fondasi Angka', text: 'Menunjuk atau menyebut angka: 5.000, 12.000, 25.000, 50.000.' },
+      { id: 'A2', group: 'A', groupTitle: 'Bagian A — Fondasi Angka', text: 'Hitung cepat: 10 + 5, 20 − 7, dan 50 − 20.' },
+      { id: 'B1', group: 'B', groupTitle: 'Bagian B — Kenal Pecahan Rupiah', text: 'Mengambil 1 lembar Rp10.000, Rp20.000, dan Rp50.000 dari tumpukan acak.' },
+      { id: 'B2', group: 'B', groupTitle: 'Bagian B — Kenal Pecahan Rupiah', text: 'Menukar nilai setara (contoh: Rp10.000 = 2 lembar Rp5.000).' },
+      { id: 'C1', group: 'C', groupTitle: 'Bagian C — Belanja & Kembalian', text: 'Menjumlah 2 barang (minum Rp6.000 + roti Rp4.000 = Rp10.000).' },
+      { id: 'C2', group: 'C', groupTitle: 'Bagian C — Belanja & Kembalian', text: 'Menghitung kembalian (total Rp13.000, bayar Rp20.000 → Rp7.000).' },
+      { id: 'D1', group: 'D', groupTitle: 'Bagian D — Transaksi & Grab', text: 'Hitung kembalian ongkos Grab Rp22.000 dibayar Rp50.000 + kalimat sopan.' },
+      { id: 'D2', group: 'D', groupTitle: 'Bagian D — Transaksi & Grab', text: 'Paham beda tunai ($) vs non-tunai (OVO/QRIS) & hitung sisa bersih Rp100rb − Rp25rb.' }
+    ];
+
+    const WARUNG_SCENARIOS = [
+      { items: [{ name: 'Susu kotak', price: 7000 }], paid: 10000 },
+      { items: [{ name: 'Air mineral', price: 4000 }, { name: 'Roti isi', price: 6000 }], paid: 20000 },
+      { items: [{ name: 'Es teh', price: 5000 }, { name: 'Telur ¼ kg', price: 8000 }], paid: 20000 },
+      { items: [{ name: 'Mie instan', price: 4000 }, { name: 'Roti isi', price: 6000 }], paid: 10000 },
+      { items: [{ name: 'Bensin eceran', price: 22000 }], paid: 50000 },
+      { items: [{ name: 'Air mineral', price: 4000 }, { name: 'Susu kotak', price: 7000 }, { name: 'Es teh', price: 5000 }], paid: 20000 }
+    ];
+
+    const GRAB_ORDERS = [
+      { service: 'GrabBike', fare: 15000, paid: 20000, method: 'cash', methodLabel: 'Tunai', note: 'Penumpang menyerahkan 1 lembar uang Rp20.000.' },
+      { service: 'GrabFood', fare: 24000, paid: 0, method: 'noncash', methodLabel: 'OVO', note: 'Status di aplikasi sudah terbayar lewat dompet digital OVO.' },
+      { service: 'GrabBike', fare: 22000, paid: 50000, method: 'cash', methodLabel: 'Tunai', note: 'Penumpang menyerahkan 1 lembar uang Rp50.000.' },
+      { service: 'GrabExpress', fare: 18000, paid: 0, method: 'noncash', methodLabel: 'QRIS', note: 'Pengirim sudah melunasi ongkos pengiriman via QRIS.' },
+      { service: 'GrabBike', fare: 12000, paid: 20000, method: 'cash', methodLabel: 'Tunai', note: 'Penumpang menyerahkan 1 lembar uang Rp20.000.' },
+      { service: 'GrabCar', fare: 35000, paid: 0, method: 'noncash', methodLabel: 'Kartu', note: 'Pembayaran non-tunai lewat kartu di aplikasi.' }
+    ];
+
+    // -------- STATE & STORAGE --------
+    let state = {
+      stars: 0,
+      soundOn: true,
+      childName: '',
+      screening: {},
+      logs: [],
+      logFilter: 'Semua',
+      lastLevel: '-',
+      rupiahQuizCorrect: 0,
+      warungIdx: 0,
+      warungDone: 0,
+      warungPicked: [],
+      grabIdx: 0,
+      grabDone: 0,
+      grabPicked: []
+    };
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('misi_rupiah_v1') || 'null');
+      if (saved && typeof saved === 'object') {
+        state.stars = Number(saved.stars) || 0;
+        state.childName = typeof saved.childName === 'string' ? saved.childName : '';
+        state.screening = saved.screening && typeof saved.screening === 'object' ? saved.screening : {};
+        state.logs = Array.isArray(saved.logs) ? saved.logs : [];
+        state.lastLevel = typeof saved.lastLevel === 'string' ? saved.lastLevel : '-';
+        state.soundOn = saved.soundOn !== false;
+      }
+    } catch (e) {}
+
+    function saveState() {
+      try {
+        localStorage.setItem('misi_rupiah_v1', JSON.stringify({
+          stars: state.stars,
+          soundOn: state.soundOn,
+          childName: state.childName,
+          screening: state.screening,
+          lastLevel: state.lastLevel,
+          logs: state.logs.slice(0, 200)
+        }));
+      } catch (e) {}
+    }
+
+    function addLog(category, title, status, detail) {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const timeStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      state.logs.unshift({
+        id: Date.now() + '-' + Math.floor(Math.random() * 1000),
+        time: timeStr,
+        child: state.childName.trim() || 'Anak',
+        category,
+        title,
+        status, // 'ok' | 'retry' | 'info'
+        detail
+      });
+      if (state.logs.length > 200) state.logs = state.logs.slice(0, 200);
+      saveState();
+      renderLogs();
+    }
+
+    // -------- HELPERS --------
+    function fmtRp(n) {
+      const num = Number(n) || 0;
+      const abs = Math.abs(num);
+      const formatted = abs.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return (num < 0 ? '-Rp' : 'Rp') + formatted;
+    }
+
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.soundOn) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === 'ok') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === 'err') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.setValueAtTime(180, now + 0.1);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.08);
+        }
+      } catch (e) {}
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function addStar(n = 1) {
+      state.stars += n;
+      document.getElementById('starCount').textContent = String(state.stars);
+      saveState();
+      playTone('ok');
+      showToast('+' + n + ' Bintang! Hebat!');
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === name);
+      });
+      ['screening', 'rupiah', 'warung', 'grab', 'log'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+      if (name === 'log') renderLogs();
+      playTone('tap');
+    }
+
+    // -------- HEADER & TABS --------
+    document.getElementById('starCount').textContent = String(state.stars);
+    document.getElementById('soundToggle').innerHTML = state.soundOn ? '&#128266;' : '&#128263;';
+    document.getElementById('soundToggle').addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      document.getElementById('soundToggle').innerHTML = state.soundOn ? '&#128266;' : '&#128263;';
+      saveState();
+      showToast(state.soundOn ? 'Suara aktif' : 'Suara dimatikan');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // -------- TAB 1: SCREENING --------
+    let recommendedTab = 'rupiah';
+
+    function renderScreening() {
+      const container = document.getElementById('screeningList');
+      container.innerHTML = '';
+      SCREENING_MISSIONS.forEach(m => {
+        const val = state.screening[m.id] || '';
+        const card = document.createElement('div');
+        card.className = 'rounded-2xl border border-slate-200 p-3.5 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        card.innerHTML = `
+          <div class="space-y-0.5">
+            <span class="text-[11px] font-bold text-slate-500">${m.groupTitle}</span>
+            <p class="text-sm font-semibold text-slate-900">${m.id}. ${m.text}</p>
+          </div>
+          <div class="flex gap-1.5 shrink-0">
+            ${['M', 'B', 'X'].map(code => {
+              const activeCls = val === code
+                ? (code === 'M' ? 'bg-emerald-600 text-white border-emerald-600' : code === 'B' ? 'bg-amber-500 text-white border-amber-500' : 'bg-rose-600 text-white border-rose-600')
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100';
+              return `<button type="button" data-mid="${m.id}" data-code="${code}" class="scr-btn w-11 h-10 rounded-xl border-2 font-extrabold text-sm transition ${activeCls}">${code}</button>`;
+            }).join('')}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.scr-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.screening[btn.dataset.mid] = btn.dataset.code;
+          saveState();
+          playTone('tap');
+          renderScreening();
+          updateScreeningResult();
+        });
+      });
+      updateScreeningResult();
+    }
+
+    function updateScreeningResult() {
+      const answered = SCREENING_MISSIONS.filter(m => Boolean(state.screening[m.id])).length;
+      const titleEl = document.getElementById('resultLevelTitle');
+      const descEl = document.getElementById('resultLevelDesc');
+      const btnEl = document.getElementById('goToLevelBtn');
+
+      const exportGrpEl = document.getElementById('screeningExportGroup');
+      if (answered < SCREENING_MISSIONS.length) {
+        titleEl.textContent = `Progres: ${answered} / ${SCREENING_MISSIONS.length} misi dinilai`;
+        descEl.textContent = 'Pilih M, B, atau X pada semua misi di atas untuk melihat rekomendasi level mulai.';
+        btnEl.classList.add('hidden');
+        exportGrpEl.classList.add('hidden');
+        return;
+      }
+
+      const pass = g => SCREENING_MISSIONS.filter(m => m.group === g).every(m => state.screening[m.id] === 'M');
+      btnEl.classList.remove('hidden');
+      exportGrpEl.classList.remove('hidden');
+
+      if (!pass('A')) {
+        titleEl.textContent = 'Level 0 — Fondasi Angka & Hitung Dasar';
+        descEl.textContent = 'Mulai dari mengenal angka ribuan, jumlah nol, dan tambah-kurang kelipatan 5 atau 10.';
+        recommendedTab = 'rupiah';
+        btnEl.textContent = 'Lihat Kartu Uang →';
+      } else if (!pass('B')) {
+        titleEl.textContent = 'Level 1 — Kenal Pecahan Rupiah';
+        descEl.textContent = 'Fokus membedakan warna, ukuran, nominal, dan tukar uang setara.';
+        recommendedTab = 'rupiah';
+        btnEl.textContent = 'Mulai Kenal Uang →';
+      } else if (!pass('C')) {
+        titleEl.textContent = 'Level 2 — Belanja Nyata & Kembalian';
+        descEl.textContent = 'Langsung latih hitung total belanja dan susun kembalian di simulasi Warung.';
+        recommendedTab = 'warung';
+        btnEl.textContent = 'Mulai Simulasi Warung →';
+      } else if (!pass('D')) {
+        titleEl.textContent = 'Level 3 — Transaksi & Persiapan Grab';
+        descEl.textContent = 'Fokus membedakan tunai ($) vs non-tunai (OVO/QRIS), kembalian cepat, dan hitung sisa bersih.';
+        recommendedTab = 'grab';
+        btnEl.textContent = 'Mulai Simulasi Grab →';
+      } else {
+        titleEl.textContent = 'Siap Uji Praktik Dunia Nyata!';
+        descEl.textContent = 'Semua misi lulus mandiri (M). Lanjutkan latihan acak di Warung dan Grab supaya makin lancar.';
+        recommendedTab = 'grab';
+        btnEl.textContent = 'Main Simulasi Grab →';
+      }
+      state.lastLevel = titleEl.textContent.split('—')[0].trim();
+      saveState();
+    }
+
+    document.getElementById('saveScreeningLogBtn').addEventListener('click', () => {
+      const mCount = SCREENING_MISSIONS.filter(m => state.screening[m.id] === 'M').length;
+      const bCount = SCREENING_MISSIONS.filter(m => state.screening[m.id] === 'B').length;
+      const xCount = SCREENING_MISSIONS.filter(m => state.screening[m.id] === 'X').length;
+      const lvl = document.getElementById('resultLevelTitle').textContent;
+      addLog('Screening', lvl, 'info', `Mandiri: ${mCount} • Dibantu: ${bCount} • Belum: ${xCount}`);
+      showToast('Hasil screening disimpan ke Log!');
+    });
+
+    document.getElementById('goToLevelBtn').addEventListener('click', () => switchTab(recommendedTab));
+    document.getElementById('resetScreeningBtn').addEventListener('click', () => {
+      state.screening = {};
+      saveState();
+      renderScreening();
+      showToast('Ceklis screening direset');
+    });
+
+    // -------- TAB 2: KENAL RUPIAH --------
+    function renderBanknoteEl(note, compact = false) {
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden ${compact ? 'p-2' : 'p-3'} space-y-2">
+          <div class="w-full flex justify-center">
+            <img
+              src="${note.imgUrl}"
+              alt="Uang asli ${note.label} emisi 2022"
+              loading="lazy"
+              style="width:${compact ? '100%' : note.widthPct + '%'};"
+              class="max-w-full h-auto rounded-lg border border-black/10 shadow-sm object-contain"
+              onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+            />
+            <div class="hidden banknote ${compact ? 'px-3 py-2.5' : 'p-4'} w-full" style="background:${note.bg}; color:${note.text};">
+              <p class="text-[10px] font-bold uppercase opacity-75">Rupiah • ${note.colorName}</p>
+              <p class="${compact ? 'text-lg' : 'text-2xl'} font-extrabold leading-tight">${note.label}</p>
+            </div>
+          </div>
+          ${compact ? '' : `
+          <div class="flex items-center justify-between gap-2 px-1">
+            <div>
+              <p class="text-base font-extrabold text-slate-900 leading-tight">${note.label}</p>
+              <p class="text-[11px] font-medium text-slate-500">${note.hero} &bull; ${note.size}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold shrink-0">${note.colorName} &bull; ${note.zeros}</span>
+          </div>`}
+        </div>
+      `;
+    }
+
+    function renderBanknoteGallery() {
+      const gal = document.getElementById('banknoteGallery');
+      gal.innerHTML = '';
+      BANKNOTES.forEach(note => {
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col';
+        wrap.innerHTML = renderBanknoteEl(note, false);
+        gal.appendChild(wrap);
+      });
+    }
+
+    document.getElementById('modeKartuBtn').addEventListener('click', () => {
+      document.getElementById('kartuUangView').classList.remove('hidden');
+      document.getElementById('kuisUangView').classList.add('hidden');
+      document.getElementById('modeKartuBtn').className = 'flex-1 py-2.5 rounded-2xl text-sm font-bold bg-emerald-600 text-white transition';
+      document.getElementById('modeKuisUangBtn').className = 'flex-1 py-2.5 rounded-2xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+    });
+
+    document.getElementById('modeKuisUangBtn').addEventListener('click', () => {
+      document.getElementById('kartuUangView').classList.add('hidden');
+      document.getElementById('kuisUangView').classList.remove('hidden');
+      document.getElementById('modeKuisUangBtn').className = 'flex-1 py-2.5 rounded-2xl text-sm font-bold bg-emerald-600 text-white transition';
+      document.getElementById('modeKartuBtn').className = 'flex-1 py-2.5 rounded-2xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      loadRupiahQuiz();
+    });
+
+    let currentRupiahTarget = null;
+    let rupiahQuizAnswered = false;
+
+    function loadRupiahQuiz() {
+      rupiahQuizAnswered = false;
+      const pool = [...BANKNOTES];
+      const target = pool[Math.floor(Math.random() * pool.length)];
+      currentRupiahTarget = target;
+      const others = pool.filter(b => b.value !== target.value).sort(() => Math.random() - 0.5).slice(0, 3);
+      const options = [target, ...others].sort(() => Math.random() - 0.5);
+
+      document.getElementById('rupiahQuizPrompt').textContent = `Cocokkan gambar uang asli ini dengan nominalnya!`;
+      document.getElementById('rupiahQuizDisplay').innerHTML = `
+        <div class="w-full max-w-sm flex flex-col items-center gap-2">
+          <img
+            src="${target.imgUrl}"
+            alt="Uang asli untuk ditebak"
+            class="w-full h-auto rounded-xl border border-slate-200 shadow-md object-contain"
+            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+          />
+          <div class="hidden banknote p-4 w-full max-w-xs" style="background:${target.bg}; color:${target.text};">
+            <p class="text-[10px] font-bold uppercase opacity-75">Warna ${target.colorName}</p>
+            <p class="text-2xl font-extrabold mt-1">${target.hero}</p>
+          </div>
+          <p class="text-xs font-semibold text-slate-500">Petunjuk: warna ${target.colorName} &bull; ${target.zeros}</p>
+        </div>
+      `;
+      const optBox = document.getElementById('rupiahQuizOptions');
+      optBox.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'py-3.5 px-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 font-extrabold text-base text-slate-900 transition';
+        btn.textContent = opt.label;
+        btn.addEventListener('click', () => {
+          if (rupiahQuizAnswered) return;
+          rupiahQuizAnswered = true;
+          const fb = document.getElementById('rupiahQuizFeedback');
+          fb.classList.remove('hidden');
+          if (opt.value === currentRupiahTarget.value) {
+            btn.className = 'py-3.5 px-3 rounded-2xl border-2 border-emerald-600 bg-emerald-600 text-white font-extrabold text-base';
+            fb.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200';
+            fb.textContent = `Benar! Ini uang ${target.label} (${target.colorName}, ${target.zeros}).`;
+            state.rupiahQuizCorrect += 1;
+            document.getElementById('rupiahQuizScore').textContent = `Benar: ${state.rupiahQuizCorrect}`;
+            addLog('Kenal Uang', `Tebak ${target.label}`, 'ok', `Benar mengenali uang ${target.colorName}`);
+            addStar(1);
+          } else {
+            btn.className = 'py-3.5 px-3 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-800 font-extrabold text-base';
+            fb.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-rose-50 text-rose-900 border border-rose-200';
+            fb.textContent = `Belum tepat. Yang benar ${target.label} (${target.hero}).`;
+            addLog('Kenal Uang', `Tebak ${target.label}`, 'retry', `Memilih ${opt.label}`);
+            playTone('err');
+          }
+          document.getElementById('rupiahQuizNextBtn').classList.remove('hidden');
+        });
+        optBox.appendChild(btn);
+      });
+      document.getElementById('rupiahQuizFeedback').classList.add('hidden');
+      document.getElementById('rupiahQuizNextBtn').classList.add('hidden');
+    }
+
+    document.getElementById('rupiahQuizNextBtn').addEventListener('click', loadRupiahQuiz);
+
+    // -------- SHARED MONEY PAD BUILDER --------
+    function buildMoneyPad(containerId, onPick) {
+      const pad = document.getElementById(containerId);
+      pad.innerHTML = '';
+      PAD_DENOMS.forEach(val => {
+        const note = BANKNOTES.find(b => b.value === val);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'banknote-btn rounded-xl p-1.5 border border-slate-200 bg-white hover:border-emerald-400 shadow-sm flex flex-col items-center gap-1 transition';
+        btn.innerHTML = `
+          <img
+            src="${note.imgUrl}"
+            alt="${note.label}"
+            loading="lazy"
+            class="w-full h-10 object-cover rounded-md border border-black/10"
+            onerror="this.style.display='none';"
+          />
+          <span class="text-[11px] font-extrabold text-slate-800">+${(val / 1000)}rb</span>
+        `;
+        btn.addEventListener('click', () => {
+          playTone('tap');
+          onPick(val);
+        });
+        pad.appendChild(btn);
+      });
+    }
+
+    function renderChips(containerId, arr) {
+      const box = document.getElementById(containerId);
+      if (!arr.length) {
+        box.innerHTML = '<span class="text-xs text-slate-400">Belum ada uang dipilih</span>';
+        return;
+      }
+      box.innerHTML = arr.map(v => `<span class="px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700">${fmtRp(v)}</span>`).join('');
+    }
+
+    // -------- TAB 3: WARUNG --------
+    function loadWarung() {
+      state.warungPicked = [];
+      const sc = WARUNG_SCENARIOS[state.warungIdx % WARUNG_SCENARIOS.length];
+      const total = sc.items.reduce((s, it) => s + it.price, 0);
+      document.getElementById('warungItems').innerHTML = sc.items.map(it => `
+        <div class="flex justify-between text-sm font-medium text-slate-700">
+          <span>${it.name}</span>
+          <span class="font-bold text-slate-900">${fmtRp(it.price)}</span>
+        </div>
+      `).join('');
+      document.getElementById('warungTotal').textContent = fmtRp(total);
+      document.getElementById('warungPaid').textContent = fmtRp(sc.paid);
+      document.getElementById('warungPickedTotal').textContent = 'Rp0';
+      renderChips('warungPickedChips', []);
+      document.getElementById('warungFeedback').classList.add('hidden');
+      document.getElementById('warungCheckBtn').classList.remove('hidden');
+      document.getElementById('warungNextBtn').classList.add('hidden');
+    }
+
+    buildMoneyPad('warungMoneyPad', val => {
+      state.warungPicked.push(val);
+      const sum = state.warungPicked.reduce((a, b) => a + b, 0);
+      document.getElementById('warungPickedTotal').textContent = fmtRp(sum);
+      renderChips('warungPickedChips', state.warungPicked);
+    });
+
+    document.getElementById('warungClearBtn').addEventListener('click', () => {
+      state.warungPicked = [];
+      document.getElementById('warungPickedTotal').textContent = 'Rp0';
+      renderChips('warungPickedChips', []);
+    });
+
+    document.getElementById('warungCheckBtn').addEventListener('click', () => {
+      const sc = WARUNG_SCENARIOS[state.warungIdx % WARUNG_SCENARIOS.length];
+      const total = sc.items.reduce((s, it) => s + it.price, 0);
+      const expected = sc.paid - total;
+      const picked = state.warungPicked.reduce((a, b) => a + b, 0);
+      const fb = document.getElementById('warungFeedback');
+      fb.classList.remove('hidden');
+
+      if (picked === expected) {
+        fb.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200';
+        fb.textContent = expected === 0
+          ? 'Tepat sekali! Uangnya pas, jadi kembaliannya Rp0.'
+          : `Benar! ${fmtRp(sc.paid)} − ${fmtRp(total)} = ${fmtRp(expected)}.`;
+        state.warungDone += 1;
+        document.getElementById('warungProgress').textContent = `Selesai: ${state.warungDone}`;
+        document.getElementById('warungCheckBtn').classList.add('hidden');
+        document.getElementById('warungNextBtn').classList.remove('hidden');
+        addLog('Warung', `Kembalian ${fmtRp(expected)}`, 'ok', `Total ${fmtRp(total)}, bayar ${fmtRp(sc.paid)}`);
+        addStar(2);
+      } else {
+        fb.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-amber-50 text-amber-900 border border-amber-200';
+        fb.textContent = `Kamu pilih ${fmtRp(picked)}. Coba cek lagi: ${fmtRp(sc.paid)} − ${fmtRp(total)} = ?`;
+        addLog('Warung', `Total ${fmtRp(total)}`, 'retry', `Pilih ${fmtRp(picked)}, seharusnya ${fmtRp(expected)}`);
+        playTone('err');
+      }
+    });
+
+    document.getElementById('warungNextBtn').addEventListener('click', () => {
+      state.warungIdx += 1;
+      loadWarung();
+    });
+
+    // -------- TAB 4: GRAB --------
+    document.getElementById('grabOrderModeBtn').addEventListener('click', () => {
+      document.getElementById('grabOrderView').classList.remove('hidden');
+      document.getElementById('grabProfitView').classList.add('hidden');
+      document.getElementById('grabOrderModeBtn').className = 'flex-1 py-2.5 rounded-2xl text-sm font-bold bg-emerald-600 text-white transition';
+      document.getElementById('grabProfitModeBtn').className = 'flex-1 py-2.5 rounded-2xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+    });
+
+    document.getElementById('grabProfitModeBtn').addEventListener('click', () => {
+      document.getElementById('grabOrderView').classList.add('hidden');
+      document.getElementById('grabProfitView').classList.remove('hidden');
+      document.getElementById('grabProfitModeBtn').className = 'flex-1 py-2.5 rounded-2xl text-sm font-bold bg-emerald-600 text-white transition';
+      document.getElementById('grabOrderModeBtn').className = 'flex-1 py-2.5 rounded-2xl text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+    });
+
+    function loadGrabOrder() {
+      state.grabPicked = [];
+      const ord = GRAB_ORDERS[state.grabIdx % GRAB_ORDERS.length];
+      document.getElementById('grabServiceName').textContent = ord.service;
+      document.getElementById('grabFare').textContent = fmtRp(ord.fare);
+      document.getElementById('grabCustomerNote').textContent = ord.note;
+
+      const badge = document.getElementById('grabMethodBadge');
+      if (ord.method === 'cash') {
+        badge.className = 'px-3.5 py-2 rounded-xl font-extrabold text-sm flex items-center gap-1.5 border bg-emerald-50 text-emerald-800 border-emerald-300';
+        badge.innerHTML = `<span class="w-5 h-5 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center text-xs">$</span> ${ord.methodLabel}`;
+      } else {
+        badge.className = 'px-3.5 py-2 rounded-xl font-extrabold text-sm flex items-center gap-1.5 border bg-purple-50 text-purple-800 border-purple-300';
+        badge.innerHTML = `<span>&#128179;</span> ${ord.methodLabel}`;
+      }
+
+      document.getElementById('grabStep1').classList.remove('hidden');
+      document.getElementById('grabStep2').classList.add('hidden');
+      document.getElementById('grabFeedback').classList.add('hidden');
+      document.getElementById('grabNextBtn').classList.add('hidden');
+      document.getElementById('grabPickedTotal').textContent = 'Rp0';
+      renderChips('grabPickedChips', []);
+    }
+
+    buildMoneyPad('grabMoneyPad', val => {
+      state.grabPicked.push(val);
+      const sum = state.grabPicked.reduce((a, b) => a + b, 0);
+      document.getElementById('grabPickedTotal').textContent = fmtRp(sum);
+      renderChips('grabPickedChips', state.grabPicked);
+    });
+
+    document.getElementById('grabClearBtn').addEventListener('click', () => {
+      state.grabPicked = [];
+      document.getElementById('grabPickedTotal').textContent = 'Rp0';
+      renderChips('grabPickedChips', []);
+    });
+
+    document.getElementById('grabBtnAskCash').addEventListener('click', () => {
+      const ord = GRAB_ORDERS[state.grabIdx % GRAB_ORDERS.length];
+      const fb = document.getElementById('grabFeedback');
+      fb.classList.remove('hidden');
+      if (ord.method === 'cash') {
+        fb.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200';
+        fb.textContent = `Benar! Ada simbol ($). Sekarang hitung kembalian dari ${fmtRp(ord.paid)} − ${fmtRp(ord.fare)}.`;
+        document.getElementById('grabStep1').classList.add('hidden');
+        document.getElementById('grabStep2').classList.remove('hidden');
+        playTone('tap');
+      } else {
+        fb.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-rose-50 text-rose-900 border border-rose-200';
+        fb.textContent = `Hati-hati! Ini pembayaran ${ord.methodLabel} (Non-Tunai). Jangan minta uang tunai lagi ya.`;
+        addLog('Grab', `${ord.service} (${ord.methodLabel})`, 'retry', 'Salah memilih minta tunai pada order non-tunai');
+        playTone('err');
+      }
+    });
+
+    document.getElementById('grabBtnNoCash').addEventListener('click', () => {
+      const ord = GRAB_ORDERS[state.grabIdx % GRAB_ORDERS.length];
+      const fb = document.getElementById('grabFeedback');
+      fb.classList.remove('hidden');
+      if (ord.method === 'noncash') {
+        fb.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200';
+        fb.textContent = `Tepat sekali! ${ord.methodLabel} sudah lunas di aplikasi. Ucapkan: "Terima kasih ya Kak, hati-hati di jalan!"`;
+        document.getElementById('grabStep1').classList.add('hidden');
+        document.getElementById('grabNextBtn').classList.remove('hidden');
+        state.grabDone += 1;
+        document.getElementById('grabScore').textContent = `Order selesai: ${state.grabDone}`;
+        addLog('Grab', `${ord.service} (${ord.methodLabel})`, 'ok', `Tepat tidak menagih tunai (${fmtRp(ord.fare)})`);
+        addStar(2);
+      } else {
+        fb.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-rose-50 text-rose-900 border border-rose-200';
+        fb.textContent = 'Cek lagi ikonnya: simbol ($) berarti Tunai, jadi penumpang bayar pakai uang fisik.';
+        addLog('Grab', `${ord.service} (Tunai)`, 'retry', 'Mengira order tunai ($) sudah lunas');
+        playTone('err');
+      }
+    });
+
+    document.getElementById('grabCheckChangeBtn').addEventListener('click', () => {
+      const ord = GRAB_ORDERS[state.grabIdx % GRAB_ORDERS.length];
+      const expected = ord.paid - ord.fare;
+      const picked = state.grabPicked.reduce((a, b) => a + b, 0);
+      const fb = document.getElementById('grabFeedback');
+      fb.classList.remove('hidden');
+      if (picked === expected) {
+        fb.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-emerald-50 text-emerald-900 border border-emerald-200';
+        fb.textContent = `Mantap! Kembalian pas ${fmtRp(expected)}. Ucapkan: "Ini kembaliannya ${fmtRp(expected)} ya Kak, terima kasih!"`;
+        document.getElementById('grabStep2').classList.add('hidden');
+        document.getElementById('grabNextBtn').classList.remove('hidden');
+        state.grabDone += 1;
+        document.getElementById('grabScore').textContent = `Order selesai: ${state.grabDone}`;
+        addLog('Grab', `${ord.service} Tunai`, 'ok', `Kembalian pas ${fmtRp(expected)} dari ${fmtRp(ord.paid)}`);
+        addStar(2);
+      } else {
+        fb.className = 'rounded-2xl p-3.5 text-sm font-semibold bg-amber-50 text-amber-900 border border-amber-200';
+        fb.textContent = `Baru ${fmtRp(picked)}. Cek lagi: ${fmtRp(ord.paid)} − ${fmtRp(ord.fare)} = ?`;
+        addLog('Grab', `${ord.service} Tunai`, 'retry', `Pilih ${fmtRp(picked)}, seharusnya ${fmtRp(expected)}`);
+        playTone('err');
+      }
+    });
+
+    document.getElementById('grabNextBtn').addEventListener('click', () => {
+      state.grabIdx += 1;
+      loadGrabOrder();
+    });
+
+    // -------- GRAB PROFIT CALCULATOR --------
+    function updateProfit() {
+      const inc = Math.max(0, Number(document.getElementById('profitIncome').value) || 0);
+      const fuel = Math.max(0, Number(document.getElementById('profitFuel').value) || 0);
+      const other = Math.max(0, Number(document.getElementById('profitOther').value) || 0);
+      const net = inc - fuel - other;
+      const el = document.getElementById('profitNetValue');
+      const box = document.getElementById('profitResultBox');
+      el.textContent = fmtRp(net);
+      if (net < 0) {
+        el.className = 'text-2xl font-extrabold text-rose-700';
+        box.className = 'rounded-2xl bg-rose-50 border-2 border-rose-200 p-4 flex items-center justify-between';
+      } else {
+        el.className = 'text-2xl font-extrabold text-emerald-700';
+        box.className = 'rounded-2xl bg-emerald-50 border-2 border-emerald-200 p-4 flex items-center justify-between';
+      }
+    }
+    ['profitIncome', 'profitFuel', 'profitOther'].forEach(id => {
+      document.getElementById(id).addEventListener('input', updateProfit);
+    });
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [inc, fuel, other] = btn.dataset.preset.split(',');
+        document.getElementById('profitIncome').value = inc;
+        document.getElementById('profitFuel').value = fuel;
+        document.getElementById('profitOther').value = other;
+        updateProfit();
+        playTone('tap');
+      });
+    });
+
+    // -------- TAB 5: LOG & MONITORING --------
+    const childInput = document.getElementById('childNameInput');
+    childInput.value = state.childName;
+    childInput.addEventListener('input', () => {
+      state.childName = childInput.value;
+      saveState();
+    });
+
+    function renderLogs() {
+      const container = document.getElementById('logListContainer');
+      const total = state.logs.length;
+      const passCount = state.logs.filter(l => l.status === 'ok').length;
+      const retryCount = state.logs.filter(l => l.status === 'retry').length;
+      document.getElementById('logStatTotal').textContent = String(total);
+      document.getElementById('logStatPass').textContent = String(passCount);
+      document.getElementById('logStatRetry').textContent = String(retryCount);
+      document.getElementById('logStatLevel').textContent = state.lastLevel || '-';
+
+      const filtered = state.logFilter === 'Semua'
+        ? state.logs
+        : state.logs.filter(l => l.category === state.logFilter);
+
+      if (!filtered.length) {
+        container.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm text-slate-500 font-medium">Belum ada catatan untuk kategori ini. Coba selesaikan 1 soal atau simpan hasil screening!</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(item => {
+        const badgeCls = item.status === 'ok'
+          ? 'bg-emerald-100 text-emerald-800'
+          : item.status === 'retry'
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-sky-100 text-sky-800';
+        const badgeTxt = item.status === 'ok' ? 'Benar' : item.status === 'retry' ? 'Perlu Ulang' : 'Screening';
+        return `
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                <span>${item.time}</span>
+                <span>•</span>
+                <span class="text-slate-700">${item.child}</span>
+                <span>•</span>
+                <span class="text-emerald-700">${item.category}</span>
+              </div>
+              <p class="text-sm font-extrabold text-slate-900 mt-0.5">${item.title}</p>
+              <p class="text-xs text-slate-600">${item.detail}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${badgeCls}">${badgeTxt}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.querySelectorAll('.log-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.logFilter = btn.dataset.filter;
+        document.querySelectorAll('.log-filter-btn').forEach(b => {
+          b.className = b.dataset.filter === state.logFilter
+            ? 'log-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white whitespace-nowrap'
+            : 'log-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap';
+        });
+        renderLogs();
+      });
+    });
+
+    function copyTextFallback(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Laporan tersalin! Siap paste ke WA.');
+        }).catch(() => {
+          legacyCopy(text);
+        });
+      } else {
+        legacyCopy(text);
+      }
+    }
+    function legacyCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Laporan tersalin! Siap paste ke WA.'); }
+      catch (e) { showToast('Gagal menyalin otomatis.'); }
+      document.body.removeChild(ta);
+    }
+
+    document.getElementById('copyReportBtn').addEventListener('click', () => {
+      const name = state.childName.trim() || 'Anak';
+      const passCount = state.logs.filter(l => l.status === 'ok').length;
+      const retryCount = state.logs.filter(l => l.status === 'retry').length;
+      const recent = state.logs.slice(0, 8).map(l => `- [${l.time}] ${l.category}: ${l.title} (${l.status === 'ok' ? 'Benar' : l.status === 'retry' ? 'Perlu Ulang' : 'Screening'}) — ${l.detail}`).join('\n');
+      const report = [
+        `*Laporan Belajar Misi Rupiah*`,
+        `Nama: ${name}`,
+        `Level terakhir: ${state.lastLevel || '-'}`,
+        `Total bintang: ${state.stars}`,
+        `Benar/Tuntas: ${passCount} | Perlu Ulang: ${retryCount}`,
+        ``,
+        `Catatan terbaru:`,
+        recent || '- Belum ada catatan'
+      ].join('\n');
+      copyTextFallback(report);
+    });
+
+    function recordCurrentScreeningIfComplete() {
+      const answered = SCREENING_MISSIONS.filter(m => Boolean(state.screening[m.id])).length;
+      if (answered < SCREENING_MISSIONS.length) return false;
+      const mCount = SCREENING_MISSIONS.filter(m => state.screening[m.id] === 'M').length;
+      const bCount = SCREENING_MISSIONS.filter(m => state.screening[m.id] === 'B').length;
+      const xCount = SCREENING_MISSIONS.filter(m => state.screening[m.id] === 'X').length;
+      const lvl = document.getElementById('resultLevelTitle').textContent;
+      addLog('Screening', lvl, 'info', `Mandiri: ${mCount} • Dibantu: ${bCount} • Belum: ${xCount}`);
+      return true;
+    }
+
+    function downloadCsvReport(includeScreeningFirst = false) {
+      if (includeScreeningFirst && !state.logs.some(l => l.category === 'Screening')) {
+        recordCurrentScreeningIfComplete();
+      }
+      const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+      const header = ['Waktu', 'Nama', 'Kategori', 'Aktivitas', 'Status', 'Detail'].join(',');
+      const rows = state.logs.map(l => [
+        esc(l.time),
+        esc(l.child),
+        esc(l.category),
+        esc(l.title),
+        esc(l.status === 'ok' ? 'Benar' : l.status === 'retry' ? 'Perlu Ulang' : 'Screening'),
+        esc(l.detail)
+      ].join(','));
+      const answered = SCREENING_MISSIONS.filter(m => Boolean(state.screening[m.id])).length;
+      if (!rows.length && answered === 0) {
+        showToast('Belum ada data untuk diunduh.');
+        return;
+      }
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const timeStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const child = state.childName.trim() || 'Anak';
+      const scrRows = includeScreeningFirst
+        ? SCREENING_MISSIONS.filter(m => state.screening[m.id]).map(m => [
+            esc(timeStr),
+            esc(child),
+            esc('Detail Screening'),
+            esc(`${m.id}: ${m.text}`),
+            esc(state.screening[m.id] === 'M' ? 'Mandiri' : state.screening[m.id] === 'B' ? 'Perlu Dibantu' : 'Belum Bisa'),
+            esc(m.groupTitle)
+          ].join(','))
+        : [];
+      const csv = '\uFEFF' + [header, ...scrRows, ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `laporan-misi-rupiah-${child.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 500);
+      showToast('File CSV diunduh!');
+    }
+
+    function openPdfPrintReport() {
+      const name = state.childName.trim() || 'Anak';
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const dateStr = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      const passCount = state.logs.filter(l => l.status === 'ok').length;
+      const retryCount = state.logs.filter(l => l.status === 'retry').length;
+      const scrAnswered = SCREENING_MISSIONS.filter(m => Boolean(state.screening[m.id]));
+      const scrHtml = scrAnswered.length ? `
+        <h3 style="margin-top:16px;font-size:14px;font-weight:800;">Hasil Screening Awal (8 Misi)</h3>
+        <table>
+          <thead><tr><th>Kode</th><th>Misi</th><th>Hasil</th></tr></thead>
+          <tbody>
+            ${scrAnswered.map(m => {
+              const code = state.screening[m.id];
+              const lbl = code === 'M' ? 'M (Mandiri)' : code === 'B' ? 'B (Perlu Dibantu)' : 'X (Belum Bisa)';
+              return `<tr><td><strong>${m.id}</strong></td><td>${m.text}</td><td>${lbl}</td></tr>`;
+            }).join('')}
+          </tbody>
+        </table>` : '';
+      const logHtml = state.logs.length ? `
+        <h3 style="margin-top:18px;font-size:14px;font-weight:800;">Riwayat Latihan</h3>
+        <table>
+          <thead><tr><th>Waktu</th><th>Kategori</th><th>Aktivitas</th><th>Status</th><th>Detail</th></tr></thead>
+          <tbody>
+            ${state.logs.slice(0, 60).map(l => `
+              <tr>
+                <td>${l.time}</td>
+                <td>${l.category}</td>
+                <td>${l.title}</td>
+                <td>${l.status === 'ok' ? 'Benar' : l.status === 'retry' ? 'Perlu Ulang' : 'Screening'}</td>
+                <td>${l.detail}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>` : '<p style="margin-top:14px;font-size:12px;color:#64748b;">Belum ada riwayat latihan tersimpan.</p>';
+
+      document.getElementById('printReport').innerHTML = `
+        <div style="border-bottom:2px solid #059669;padding-bottom:10px;margin-bottom:12px;">
+          <h1 style="font-size:20px;font-weight:800;margin:0;color:#065f46;">Laporan Hasil Misi Rupiah</h1>
+          <p style="font-size:12px;color:#475569;margin:4px 0 0;">Tanggal cetak: ${dateStr}</p>
+        </div>
+        <p style="font-size:13px;margin:4px 0;"><strong>Nama Anak:</strong> ${name} &nbsp;|&nbsp; <strong>Level Terakhir:</strong> ${state.lastLevel || '-'} &nbsp;|&nbsp; <strong>Total Bintang:</strong> ${state.stars}</p>
+        <p style="font-size:13px;margin:4px 0;"><strong>Benar/Tuntas:</strong> ${passCount} &nbsp;|&nbsp; <strong>Perlu Ulang:</strong> ${retryCount}</p>
+        ${scrHtml}
+        ${logHtml}
+      `;
+      window.print();
+    }
+
+    document.getElementById('exportCsvBtn').addEventListener('click', () => downloadCsvReport(true));
+    document.getElementById('scrExportCsvBtn').addEventListener('click', () => downloadCsvReport(true));
+    document.getElementById('exportPdfBtn').addEventListener('click', openPdfPrintReport);
+    document.getElementById('scrExportPdfBtn').addEventListener('click', openPdfPrintReport);
+
+    document.getElementById('clearLogAskBtn').addEventListener('click', () => {
+      document.getElementById('clearLogConfirmBox').classList.remove('hidden');
+    });
+    document.getElementById('clearLogCancelBtn').addEventListener('click', () => {
+      document.getElementById('clearLogConfirmBox').classList.add('hidden');
+    });
+    document.getElementById('clearLogConfirmBtn').addEventListener('click', () => {
+      state.logs = [];
+      saveState();
+      renderLogs();
+      document.getElementById('clearLogConfirmBox').classList.add('hidden');
+      showToast('Semua log berhasil dihapus.');
+    });
+
+    // -------- INIT --------
+    renderScreening();
+    renderBanknoteGallery();
+    loadWarung();
+    loadGrabOrder();
+    updateProfit();
+    renderLogs();
+  </script>
+</body>
+</html>
